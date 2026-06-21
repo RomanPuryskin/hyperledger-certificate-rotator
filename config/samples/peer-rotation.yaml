@@ -1,0 +1,48 @@
+# config/samples/peer-rotation.yaml
+# Тестовый CertificateRotation ресурс
+apiVersion: fabric.local/v1
+kind: CertificateRotation
+metadata:
+  name: peer1-cert-rotation
+  namespace: fabric-system
+spec:
+  secretName: peer-tls
+  renewBefore: "2m"        # для теста
+  deploymentName: peer-nginx
+  fabricCA:
+    url: "http://fabric-ca:7054"
+    user: admin
+    password: adminpw
+    tlsSkipVerify: true
+---
+# Тестовый nginx  монтирует Secret с сертификатами
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: peer-nginx
+  namespace: fabric-system
+  labels:
+    app: peer-nginx
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: peer-nginx
+  template:
+    metadata:
+      labels:
+        app: peer-nginx
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:alpine
+          ports:
+            - containerPort: 80
+          volumeMounts:
+            - name: tls-certs
+              mountPath: /etc/nginx/tls
+              readOnly: true
+      volumes:
+        - name: tls-certs
+          secret:
+            secretName: peer-tls

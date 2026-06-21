@@ -1,0 +1,98 @@
+# config/crd/certificaterotation.yaml
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: certificaterotations.fabric.local
+  annotations:
+    controller-gen.kubebuilder.io/version: v0.13.0
+spec:
+  group: fabric.local
+  names:
+    kind: CertificateRotation
+    listKind: CertificateRotationList
+    plural: certificaterotations
+    singular: certificaterotation
+    shortNames:
+      - cr
+  scope: Namespaced
+  versions:
+    - name: v1
+      served: true
+      storage: true
+      subresources:
+        status: {}
+      additionalPrinterColumns:
+        - name: Phase
+          type: string
+          jsonPath: .status.phase
+        - name: ExpiresAt
+          type: string
+          jsonPath: .status.expiresAt
+        - name: Rotations
+          type: integer
+          jsonPath: .status.rotationCount
+        - name: Age
+          type: date
+          jsonPath: .metadata.creationTimestamp
+      schema:
+        openAPIV3Schema:
+          type: object
+          properties:
+            apiVersion:
+              type: string
+            kind:
+              type: string
+            metadata:
+              type: object
+            spec:
+              type: object
+              required:
+                - secretName
+                - fabricCA
+              properties:
+                secretName:
+                  type: string
+                  description: "Name of the Kubernetes Secret containing tls.crt and tls.key"
+                renewBefore:
+                  type: string
+                  default: "24h"
+                  description: "Duration before expiry to start renewal (e.g. 24h, 1h30m)"
+                deploymentName:
+                  type: string
+                  description: "Optional: Deployment to restart after rotation"
+                namespace:
+                  type: string
+                  description: "Optional: namespace override for Secret and Deployment"
+                fabricCA:
+                  type: object
+                  required:
+                    - url
+                    - user
+                    - password
+                  properties:
+                    url:
+                      type: string
+                      description: "Fabric CA server URL, e.g. http://fabric-ca:7054"
+                    user:
+                      type: string
+                    password:
+                      type: string
+                    tlsSkipVerify:
+                      type: boolean
+                      default: false
+            status:
+              type: object
+              properties:
+                phase:
+                  type: string
+                message:
+                  type: string
+                lastRotationTime:
+                  type: string
+                  format: date-time
+                expiresAt:
+                  type: string
+                  format: date-time
+                rotationCount:
+                  type: integer
+                  format: int64

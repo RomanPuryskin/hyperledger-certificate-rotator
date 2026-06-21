@@ -1,0 +1,55 @@
+# config/manager/fabric-ca.yaml
+# Fabric CA сервер в Kubernetes для локальной разработки
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fabric-ca
+  namespace: fabric-system
+  labels:
+    app: fabric-ca
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: fabric-ca
+  template:
+    metadata:
+      labels:
+        app: fabric-ca
+    spec:
+      containers:
+        - name: fabric-ca
+          image: hyperledger/fabric-ca:latest
+          command:
+            - fabric-ca-server
+            - start
+            - -b
+            - admin:adminpw
+            - --port
+            - "7054"
+          ports:
+            - name: ca
+              containerPort: 7054
+          env:
+            - name: FABRIC_CA_HOME
+              value: /etc/hyperledger/fabric-ca-server
+          volumeMounts:
+            - name: ca-data
+              mountPath: /etc/hyperledger/fabric-ca-server
+      volumes:
+        - name: ca-data
+          emptyDir: {}  # для dev, в prod использовать PVC
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: fabric-ca
+  namespace: fabric-system
+spec:
+  selector:
+    app: fabric-ca
+  ports:
+    - name: ca
+      port: 7054
+      targetPort: 7054
+  type: ClusterIP

@@ -1,0 +1,51 @@
+# config/rbac/role.yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: fabric-cert-operator-role
+rules:
+  # Наш CRD
+  - apiGroups: ["fabric.local"]
+    resources: ["certificaterotations"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: ["fabric.local"]
+    resources: ["certificaterotations/status"]
+    verbs: ["get", "update", "patch"]
+  - apiGroups: ["fabric.local"]
+    resources: ["certificaterotations/finalizers"]
+    verbs: ["update"]
+  # Secrets — читать и обновлять
+  - apiGroups: [""]
+    resources: ["secrets"]
+    verbs: ["get", "list", "watch", "update", "patch"]
+  # Deployments — читать и обновлять (для rolling restart)
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "list", "watch", "update", "patch"]
+  # Events — для логирования
+  - apiGroups: [""]
+    resources: ["events"]
+    verbs: ["create", "patch"]
+  # Leader election
+  - apiGroups: ["coordination.k8s.io"]
+    resources: ["leases"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: fabric-cert-operator-rolebinding
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: fabric-cert-operator-role
+subjects:
+  - kind: ServiceAccount
+    name: fabric-cert-operator
+    namespace: fabric-system
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: fabric-cert-operator
+  namespace: fabric-system
